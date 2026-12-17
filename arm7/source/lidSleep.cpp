@@ -42,10 +42,12 @@ static void sleepUntilLidOpened()
         u8 pmicControl = pmic_readRegister(PMIC_REG_CONTROL);
         pmic_writeRegister(PMIC_REG_CONTROL, PMIC_CONTROL_POWER_LED_BLINK_SLOW);
 
-        // only wake up when the lid is opened
+        // wake up when the lid is opened, and in DSi mode also on mcu irqs (power button):
+        // the mcu forces a power off when a power button irq is not handled in time.
+        // The mcu irq is not acked, so one that is already pending is still handled by checkMcuIrq.
         u32 irqMask = rtos_getIrqMask();
         u32 irq2Mask = rtos_getIrq2Mask();
-        rtos_setIrq2Mask(0);
+        rtos_setIrq2Mask(irq2Mask & RTOS_IRQ2_MCU);
         rtos_ackIrqMask(RTOS_IRQ_PMIC);
         rtos_setIrqMask(RTOS_IRQ_PMIC);
 
